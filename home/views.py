@@ -46,7 +46,7 @@ def tip_api_proxy(request, path):
 # Main page
 # ---------------------------------------------------------------------------
 def index(request):
-    """Examiner search page — live suggestions + key stats + contact details."""
+    """Examiner search page — live suggestions + key stats + examiner details."""
 
     # Split the JS regex literal so Python never sees a bare \s escape.
     JS_SPLIT_REGEX = r"/[\s" + r",]+/"   # produces /[\s,]+/ in the output
@@ -134,6 +134,45 @@ def index(request):
       animation: spin .7s linear infinite; flex-shrink: 0;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Examiner Details card ── */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0;
+    }
+    .detail-cell {
+      padding: 16px 20px;
+      border-right: 1px solid var(--tip-border, #e2e8f0);
+      border-bottom: 1px solid var(--tip-border, #e2e8f0);
+    }
+    .detail-cell:last-child { border-right: none; }
+    .detail-cell-label {
+      font-size: .73rem; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--tip-text-secondary, #64748b);
+      margin-bottom: 6px;
+    }
+    .detail-cell-value {
+      font-size: 1rem; font-weight: 600;
+      color: var(--tip-text, #0f172a); text-transform: capitalize;
+      line-height: 1.3;
+    }
+    .detail-cell-value.no-cap { text-transform: none; }
+    .detail-cell-value.accent { color: var(--tip-primary, #2563eb); }
+    .detail-card-title {
+      font-weight: 700; font-size: 1rem; margin: 0 0 0;
+      display: flex; align-items: center; gap: 10px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--tip-border, #e2e8f0);
+    }
+    .detail-card-title svg { flex-shrink: 0; color: var(--tip-primary, #2563eb); }
+    .detail-card-wrap {
+      border: 1px solid var(--tip-border, #e2e8f0);
+      border-radius: 12px; overflow: hidden;
+      background: #fff; margin-top: 16px;
+    }
+    .detail-gau-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
     /* Contact Details */
     .contact-grid {
       display: grid;
@@ -159,6 +198,7 @@ def index(request):
       display: flex; align-items: center; gap: 10px;
     }
     .contact-section-title svg { flex-shrink: 0; color: var(--tip-primary, #2563eb); }
+
     /* Diagnostics */
     details.diag-wrap summary {
       cursor: pointer; font-weight: 600; font-size: .88rem;
@@ -183,7 +223,7 @@ def index(request):
 <div class='tip-page'>
   <h1 class='tip-page-title'>Examiner Lookup</h1>
   <p style='color:var(--tip-text-secondary);margin-top:-8px;margin-bottom:24px;'>
-    Search a USPTO patent examiner by name to instantly view their key prosecution statistics.
+    Search a USPTO patent examiner by name to instantly view their key prosecution statistics and profile details.
   </p>
 
   <!-- Search card -->
@@ -236,6 +276,56 @@ def index(request):
         </div>
       </div>
     </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- EXAMINER DETAILS CARD                                           -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <div class='detail-card-wrap' id='examiner-detail-card'>
+      <div class='detail-card-title'>
+        <svg width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.8'
+             viewBox='0 0 24 24'>
+          <rect x='3' y='4' width='18' height='18' rx='2' ry='2'/>
+          <line x1='16' y1='2' x2='16' y2='6'/><line x1='8' y1='2' x2='8' y2='6'/>
+          <line x1='3' y1='10' x2='21' y2='10'/>
+        </svg>
+        Examiner Details
+      </div>
+      <div class='detail-grid'>
+        <div class='detail-cell'>
+          <div class='detail-cell-label'>Full Name</div>
+          <div class='detail-cell-value' id='det-name'>\u2014</div>
+        </div>
+        <div class='detail-cell'>
+          <div class='detail-cell-label'>Experience</div>
+          <div class='detail-cell-value accent' id='det-experience'>\u2014</div>
+        </div>
+        <div class='detail-cell'>
+          <div class='detail-cell-label'>Technology Center</div>
+          <div class='detail-cell-value no-cap' id='det-tc'>\u2014</div>
+        </div>
+        <div class='detail-cell'>
+          <div class='detail-cell-label'>Group Art Unit(s)</div>
+          <div class='detail-cell-value no-cap' id='det-gau'>\u2014</div>
+        </div>
+        <div class='detail-cell'>
+          <div class='detail-cell-label'>Total Applications</div>
+          <div class='detail-cell-value accent' id='det-total'>\u2014</div>
+        </div>
+        <div class='detail-cell'>
+          <div class='detail-cell-label'>Granted</div>
+          <div class='detail-cell-value accent' id='det-granted'>\u2014</div>
+        </div>
+        <div class='detail-cell'>
+          <div class='detail-cell-label'>Grant Rate</div>
+          <div class='detail-cell-value accent' id='det-grant-rate'>\u2014</div>
+        </div>
+        <div class='detail-cell' style='border-right:none;'>
+          <div class='detail-cell-label'>Active Application Range</div>
+          <div class='detail-cell-value no-cap' id='det-app-range'>\u2014</div>
+        </div>
+      </div>
+    </div>
+    <!-- ═══════════════════════════════════════════════════════════════ -->
 
     <!-- Key stats -->
     <div class='tip-card' style='margin-top:16px;'>
@@ -352,7 +442,7 @@ def index(request):
            style='background:var(--tip-bg-subtle,#f8fafc);padding:8px 12px;border-radius:6px;margin:0;'>
           Build me a page to search a patent examiner by name with live suggestions,
           then show their key stats \u2014 total applications, grant rate, average pendency,
-          and average office actions. Also show the examiner contact details.
+          and average office actions. Also show the examiner details card.
         </p>
       </div>
 
@@ -381,21 +471,21 @@ def index(request):
         <table class='diag-table'>
           <thead><tr><th>Response Field</th><th>UI Element</th></tr></thead>
           <tbody>
-            <tr><td class='diag-mono'>data.ex_rule.profile.total</td><td>Total Applications card</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.profile.grant_rate_text</td><td>Grant Rate card (% appended)</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.profile.granted</td><td>Grant Rate sub-label (X of Y)</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.profile.app_range</td><td>Total Applications sub-label &amp; Contact \u2014 Active Application Range</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.pendency.average</td><td>Avg Pendency card</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.pendency.shortest</td><td>Pendency detail table \u2014 Shortest</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.pendency.longest</td><td>Pendency detail table \u2014 Longest</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.oa.average_oa</td><td>Avg Office Actions card</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.oa.least_oa</td><td>OA detail table \u2014 Min</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.oa.most_oa</td><td>OA detail table \u2014 Max</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.profile.name</td><td>Profile header &amp; Contact \u2014 Full Name</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.profile.experience</td><td>Profile header tag &amp; Contact \u2014 Years of Experience</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.profile.gau</td><td>Profile header GAU tags &amp; Contact \u2014 Group Art Unit(s)</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.profile.gau (first 2 digits)</td><td>Contact \u2014 Technology Center (derived: e.g. GAU 1633 \u2192 TC 1600)</td></tr>
-            <tr><td class='diag-mono'>data.ex_rule.profile.name (parsed)</td><td>Contact \u2014 USPTO Email (derived: firstname.lastname@uspto.gov)</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.profile.name</td><td>Profile header, Examiner Details \u2013 Full Name, Contact \u2013 Full Name</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.profile.experience</td><td>Profile header tag, Examiner Details \u2013 Experience, Contact \u2013 Years of Experience</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.profile.gau</td><td>Profile header GAU tags, Examiner Details \u2013 Group Art Unit(s), Contact \u2013 Group Art Unit(s)</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.profile.gau (first 2 digits)</td><td>Examiner Details \u2013 Technology Center, Contact \u2013 Technology Center (derived)</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.profile.total</td><td>Examiner Details \u2013 Total Applications, Key Stats \u2013 Total Applications card</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.profile.granted</td><td>Examiner Details \u2013 Granted, Key Stats \u2013 Grant Rate sub-label</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.profile.grant_rate_text</td><td>Examiner Details \u2013 Grant Rate, Key Stats \u2013 Grant Rate card (% appended)</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.profile.app_range</td><td>Examiner Details \u2013 Active Application Range, Key Stats \u2013 Total Applications sub-label, Contact \u2013 Active Application Range</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.pendency.average</td><td>Key Stats \u2013 Avg Pendency card</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.pendency.shortest</td><td>Pendency detail table \u2013 Shortest</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.pendency.longest</td><td>Pendency detail table \u2013 Longest</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.oa.average_oa</td><td>Key Stats \u2013 Avg Office Actions card</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.oa.least_oa</td><td>OA detail table \u2013 Min</td></tr>
+            <tr><td class='diag-mono'>data.ex_rule.oa.most_oa</td><td>OA detail table \u2013 Max</td></tr>
+            <tr><td class='diag-mono'>derived: USPTO Email</td><td>Contact \u2013 USPTO Email (firstname.lastname@uspto.gov)</td></tr>
           </tbody>
         </table>
       </div>
@@ -516,6 +606,7 @@ async function doSearch(nameArg) {
     if (!rule) { showEmpty(); return; }
 
     renderProfile(rule, examinerName);
+    renderExaminerDetails(rule);
     renderStats(rule);
     renderContact(rule);
     renderDetail(rule);
@@ -550,6 +641,64 @@ async function doSearch(nameArg) {
         "  }\n"
         "}\n"
     ) + """
+// ── Examiner Details Card renderer ───────────────────────────────────
+function renderExaminerDetails(rule) {
+  const profile = rule.profile || {};
+
+  // Full Name
+  $('det-name').textContent = profile.name || '\u2014';
+
+  // Experience
+  if (profile.experience !== undefined && profile.experience !== null) {
+    const yrs = Number(profile.experience);
+    $('det-experience').textContent = yrs + ' year' + (yrs === 1 ? '' : 's');
+  } else {
+    $('det-experience').textContent = '\u2014';
+  }
+
+  // Technology Center — first 2 digits of first GAU + "00"
+  if (profile.gau) {
+    const firstGau = String(profile.gau).split(',')[0].trim();
+    $('det-tc').textContent = firstGau.length >= 2
+      ? 'TC ' + firstGau.slice(0, 2) + '00'
+      : '\u2014';
+  } else {
+    $('det-tc').textContent = '\u2014';
+  }
+
+  // Group Art Unit(s) — render each as a tag
+  const gauEl = $('det-gau');
+  if (profile.gau) {
+    const gauList = String(profile.gau).split(',').map(g => g.trim()).filter(Boolean);
+    gauEl.innerHTML = '<div class="detail-gau-list">'
+      + gauList.map(g => '<span class="tip-tag tip-tag-default">' + esc(g) + '</span>').join('')
+      + '</div>';
+  } else {
+    gauEl.textContent = '\u2014';
+  }
+
+  // Total Applications
+  $('det-total').textContent =
+    profile.total !== undefined
+      ? Number(profile.total).toLocaleString()
+      : '\u2014';
+
+  // Granted
+  $('det-granted').textContent =
+    profile.granted !== undefined
+      ? Number(profile.granted).toLocaleString()
+      : '\u2014';
+
+  // Grant Rate
+  $('det-grant-rate').textContent =
+    profile.grant_rate_text !== undefined
+      ? profile.grant_rate_text + '%'
+      : '\u2014';
+
+  // Active Application Range
+  $('det-app-range').textContent = profile.app_range || '\u2014';
+}
+
 function renderStats(rule) {
   const profile  = rule.profile  || {};
   const pendency = rule.pendency || {};
@@ -584,26 +733,18 @@ function renderStats(rule) {
 function renderContact(rule) {
   const profile = rule.profile || {};
 
-  // Full name
   const rawName = profile.name || '\u2014';
   $('contact-name').textContent = rawName;
-
-  // Group Art Unit(s)
   $('contact-gau').textContent = profile.gau ? String(profile.gau) : '\u2014';
 
-  // Technology Center — derived from first GAU's leading 2 digits
   if (profile.gau) {
     const firstGau = String(profile.gau).split(',')[0].trim();
-    if (firstGau.length >= 2) {
-      $('contact-tc').textContent = 'TC ' + firstGau.slice(0, 2) + '00';
-    } else {
-      $('contact-tc').textContent = '\u2014';
-    }
+    $('contact-tc').textContent = firstGau.length >= 2
+      ? 'TC ' + firstGau.slice(0, 2) + '00' : '\u2014';
   } else {
     $('contact-tc').textContent = '\u2014';
   }
 
-  // Years of experience
   if (profile.experience !== undefined && profile.experience !== null) {
     const yrs = Number(profile.experience);
     $('contact-experience').textContent = yrs + ' year' + (yrs === 1 ? '' : 's');
@@ -611,10 +752,8 @@ function renderContact(rule) {
     $('contact-experience').textContent = '\u2014';
   }
 
-  // Active application range
   $('contact-app-range').textContent = profile.app_range || '\u2014';
 
-  // Derive USPTO email from name string
   const emailEl = $('contact-email');
   const derived = deriveUsptoEmail(rawName);
   if (derived) {
@@ -630,25 +769,20 @@ function renderContact(rule) {
 /**
  * Derive a USPTO email from an examiner name.
  * Handles 'last, first [middle]' and 'first [middle] last' formats.
- * Returns 'first.last@uspto.gov' (lowercase, alphanumeric only) or null.
  */
 function deriveUsptoEmail(name) {
   if (!name || name === '\u2014') return null;
   const clean = name.trim().toLowerCase();
   let first = '', last = '';
   if (clean.includes(',')) {
-    // Format: 'last, first [middle]'
     const parts = clean.split(',');
     last  = parts[0].trim();
-    // Take only the first word after the comma as the first name
     first = (parts[1] || '').trim().split(/\\s+/)[0];
   } else {
-    // Format: 'first [middle] last'
     const parts = clean.split(/\\s+/);
     first = parts[0];
     last  = parts[parts.length - 1];
   }
-  // Strip non-alphanumeric characters (hyphens, accents, dots, etc.)
   const sanitize = s => s.replace(/[^a-z0-9]/g, '');
   first = sanitize(first);
   last  = sanitize(last);
@@ -685,7 +819,6 @@ function updateDiagOutputs(rule) {
   const pendency = rule.pendency || {};
   const oa       = rule.oa       || {};
 
-  // Derived values
   const derivedEmail = deriveUsptoEmail(profile.name || '');
   const firstGau = profile.gau ? String(profile.gau).split(',')[0].trim() : null;
   const derivedTc = firstGau && firstGau.length >= 2
